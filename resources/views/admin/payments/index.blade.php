@@ -140,6 +140,13 @@
                                 'rejected' => 'danger',
                                 default => 'secondary',
                             };
+
+                            $statusLabel = match($payment->status) {
+                                'approved' => 'Disetujui',
+                                'pending' => 'Menunggu',
+                                'rejected' => 'Ditolak',
+                                default => ucfirst($payment->status),
+                            };
                         @endphp
 
                         <tr>
@@ -171,11 +178,12 @@
 
                             <td>
                                 @if($payment->proof_path)
-                                    <a href="{{ asset('storage/' . $payment->proof_path) }}"
+                                    <a href="{{ route('admin.payments.proof', $payment->id) }}"
                                        target="_blank"
+                                       rel="noopener noreferrer"
                                        title="Lihat bukti transfer">
 
-                                        <img src="{{ asset('storage/' . $payment->proof_path) }}"
+                                        <img src="{{ route('admin.payments.proof', $payment->id) }}"
                                              alt="Bukti pembayaran"
                                              class="payment-proof">
                                     </a>
@@ -188,7 +196,7 @@
 
                             <td>
                                 <span class="badge bg-{{ $statusColor }}">
-                                    {{ ucfirst($payment->status) }}
+                                    {{ $statusLabel }}
                                 </span>
                             </td>
 
@@ -226,13 +234,21 @@
                                                    name="status"
                                                    value="rejected">
 
-                                            <label for="reason-{{ $payment->id }}" class="small fw-semibold">Alasan Penolakan</label>
-                                            <textarea id="reason-{{ $payment->id }}" name="rejection_reason"
-                                                      class="form-control form-control-sm" rows="2"
-                                                      maxlength="1000" required
+                                            <label for="reason-{{ $payment->id }}"
+                                                   class="small fw-semibold">
+                                                Alasan Penolakan
+                                            </label>
+
+                                            <textarea id="reason-{{ $payment->id }}"
+                                                      name="rejection_reason"
+                                                      class="form-control form-control-sm"
+                                                      rows="2"
+                                                      maxlength="1000"
+                                                      required
                                                       placeholder="Contoh: bukti transfer tidak jelas"></textarea>
+
                                             <button type="submit"
-                                                    class="btn btn-reject btn-sm w-100">
+                                                    class="btn btn-reject btn-sm w-100 mt-2">
                                                 <i class="bi bi-x-circle me-1"></i>
                                                 Tolak
                                             </button>
@@ -241,12 +257,18 @@
                                     </div>
 
                                 @else
+
                                     @if($payment->status === 'rejected' && $payment->rejection_reason)
-                                        <div class="text-danger small mb-1"><strong>Alasan:</strong> {{ $payment->rejection_reason }}</div>
+                                        <div class="text-danger small mb-1">
+                                            <strong>Alasan:</strong>
+                                            {{ $payment->rejection_reason }}
+                                        </div>
                                     @endif
+
                                     <span class="text-muted small">
                                         Sudah diverifikasi
                                     </span>
+
                                 @endif
                             </td>
                         </tr>

@@ -72,7 +72,6 @@
     }
 </style>
 
-
 @php
     $latestPayment = $booking->payments->sortByDesc('created_at')->first();
 
@@ -103,7 +102,6 @@
         && (!$latestPayment || $latestPayment->status === 'rejected');
 @endphp
 
-
 <div class="detail-header">
     <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
         <div>
@@ -133,8 +131,8 @@
         <h5 class="fw-bold mb-0">Informasi Pemesanan</h5>
 
         <span class="badge bg-{{ $bookingStatus }}">
-    {{ $statusLabel }}
-</span>
+            {{ $statusLabel }}
+        </span>
     </div>
 
     <div class="row g-3">
@@ -259,6 +257,13 @@
                 'failed', 'rejected' => 'danger',
                 default => 'secondary',
             };
+
+            $paymentStatusLabel = match($payment->status) {
+                'approved', 'paid', 'success' => 'Disetujui',
+                'pending' => 'Menunggu',
+                'failed', 'rejected' => 'Ditolak',
+                default => ucfirst($payment->status),
+            };
         @endphp
 
         <div class="payment-item">
@@ -273,7 +278,7 @@
                 </div>
 
                 <span class="badge bg-{{ $paymentStatus }}">
-                    {{ ucfirst($payment->status) }}
+                    {{ $paymentStatusLabel }}
                 </span>
 
             </div>
@@ -314,8 +319,9 @@
 
                 @if($payment->proof_path)
                     <div class="col-12">
-                        <a href="{{ asset('storage/' . $payment->proof_path) }}"
+                        <a href="{{ route('tenant.payments.proof', $payment->id) }}"
                            target="_blank"
+                           rel="noopener noreferrer"
                            class="btn btn-sm btn-outline-success">
                             <i class="bi bi-image me-1"></i>
                             Lihat Bukti Transfer

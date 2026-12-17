@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\Storage;
 
 class PaymentController extends Controller
 {
-    // Form pembayaran milik booking penyewa
     public function create(Request $request, $bookingId)
     {
         $booking = $request->user()
@@ -35,7 +34,6 @@ class PaymentController extends Controller
         return view('tenant.payments.create', compact('booking'));
     }
 
-    // Menyimpan pembayaran dan bukti transfer
     public function store(Request $request, $bookingId)
     {
         $booking = $request->user()
@@ -55,22 +53,9 @@ class PaymentController extends Controller
         }
 
         $validated = $request->validate([
-            'payment_method' => [
-                'required',
-                'string',
-                'in:transfer_bank',
-            ],
-            'proof' => [
-                'required',
-                'image',
-                'mimes:jpg,jpeg,png,webp',
-                'max:3072',
-            ],
-            'notes' => [
-                'nullable',
-                'string',
-                'max:1000',
-            ],
+            'payment_method' => ['required', 'string', 'in:transfer_bank'],
+            'proof' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
+            'notes' => ['nullable', 'string', 'max:1000'],
         ], [
             'payment_method.required' => 'Metode pembayaran wajib dipilih.',
             'proof.required' => 'Bukti transfer wajib diunggah.',
@@ -79,8 +64,7 @@ class PaymentController extends Controller
             'proof.max' => 'Ukuran bukti maksimal 3 MB.',
         ]);
 
-        $proofPath = $request->file('proof')
-            ->store('payments', 'public');
+        $proofPath = $request->file('proof')->store('payments', 'local');
 
         try {
             $booking->payments()->create([
@@ -93,7 +77,7 @@ class PaymentController extends Controller
                 'notes' => $validated['notes'] ?? null,
             ]);
         } catch (\Throwable $e) {
-            Storage::disk('public')->delete($proofPath);
+            Storage::disk('local')->delete($proofPath);
             throw $e;
         }
 
@@ -102,7 +86,38 @@ class PaymentController extends Controller
             ->with('success', 'Bukti pembayaran berhasil dikirim. Silakan menunggu verifikasi admin.');
     }
 
-    // Riwayat pembayaran penyewa
+    public function showProof(Request $request, Payment $payment)
+    {
+        $user = $request->user();
+
+        if (!$user->isAdmin() && (int) $payment->user_id !== (int) $user->id) {
+            abort(403, 'Anda tidak memiliki akses ke bukti pembayaran ini.');
+        }
+
+        if (!$payment->proof_path) {
+            abort(404, 'Bukti pembayaran tidak ditemukan.');
+        }
+
+        $path = $payment->proof_path;
+
+        if (Storage::disk('local')->exists($path)) {
+            $disk = Storage::disk('local');
+        } elseif (Storage::disk('public')->exists($path)) {
+            $disk = Storage::disk('public');
+        } else {
+            abort(404, 'File bukti pembayaran tidak ditemukan.');
+        }
+
+        $fullPath = $disk->path($path);
+        $mime = $disk->mimeType($path) ?? 'application/octet-stream';
+
+        return response()->file($fullPath, [
+            'Content-Type' => $mime,
+            'Content-Disposition' => 'inline; filename="' . basename($path) . '"',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function tenantIndex(Request $request)
     {
         $payments = $request->user()
@@ -114,7 +129,6 @@ class PaymentController extends Controller
         return view('tenant.payments.index', compact('payments'));
     }
 
-    // Daftar pembayaran untuk admin
     public function adminIndex()
     {
         $payments = Payment::with(['user', 'booking.room'])
@@ -124,7 +138,6 @@ class PaymentController extends Controller
         return view('admin.payments.index', compact('payments'));
     }
 
-    // Verifikasi pembayaran oleh admin (atomic & aman dari klik bersamaan)
     public function verify(Request $request, Payment $payment)
     {
         $validated = $request->validate([
@@ -144,29 +157,36 @@ class PaymentController extends Controller
             }
 
             if ($validated['status'] === 'approved') {
-                // Mencegah dua booking berbeda memperoleh kamar yang sama.
                 if ($room->status !== 'available' || $room->bookings()
-                    ->where('status', 'approved')->where('id', '!=', $booking->id)->exists()) {
+                    ->where('status', 'approved')
+                    ->where('id', '!=', $booking->id)->exists()) {
                     return ['error' => 'Kamar sudah penuh. Pembayaran tidak dapat disetujui.'];
                 }
 
-                $currentPayment->update(['status' => 'approved', 'rejection_reason' => null]);
+                $currentPayment->update([
+                    'status' => 'approved',
+                    'rejection_reason' => null,
+                ]);
+
                 $booking->update(['status' => 'approved']);
                 $room->update(['status' => 'full']);
 
                 return ['success' => 'Pembayaran disetujui, booking dikonfirmasi, dan kamar otomatis penuh.'];
-            } else {
-                $currentPayment->update([
-                    'status' => 'rejected',
-                    'rejection_reason' => trim($validated['rejection_reason']),
-                ]);
-                $booking->update(['status' => 'pending']);
-                // Penolakan tidak mengubah status kamar. Admin dapat menerima bukti baru.
-                return ['success' => 'Pembayaran ditolak dan alasan telah dikirim ke penyewa. Status kamar tidak berubah.'];
             }
+
+            $currentPayment->update([
+                'status' => 'rejected',
+                'rejection_reason' => trim($validated['rejection_reason']),
+            ]);
+
+            $booking->update(['status' => 'pending']);
+
+            return ['success' => 'Pembayaran ditolak dan alasan telah dikirim ke penyewa. Status kamar tidak berubah.'];
         });
 
-        return back()->with(isset($result['error']) ? 'error' : 'success',
-            $result['error'] ?? $result['success']);
+        return back()->with(
+            isset($result['error']) ? 'error' : 'success',
+            $result['error'] ?? $result['success']
+        );
     }
 }

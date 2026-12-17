@@ -1,3 +1,4 @@
+```php
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -60,6 +61,7 @@
             <th>Total Booking</th>
             <th>Total Transaksi Pembayaran</th>
             <th>Total Nominal Pembayaran Tercatat</th>
+            <th>Total Pembayaran Disetujui</th>
         </tr>
 
         <tr>
@@ -68,6 +70,7 @@
             <td>{{ $totalBookings }}</td>
             <td>{{ $totalPayments }}</td>
             <td>Rp {{ number_format($totalPaymentAmount, 0, ',', '.') }}</td>
+            <td>Rp {{ number_format($totalApprovedPaymentAmount, 0, ',', '.') }}</td>
         </tr>
     </table>
 
@@ -169,3 +172,4 @@
 
 </body>
 </html>
+```

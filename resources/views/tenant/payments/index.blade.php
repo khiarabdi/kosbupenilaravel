@@ -77,6 +77,13 @@
                 'rejected' => 'danger',
                 default => 'secondary',
             };
+
+            $statusLabel = match($payment->status) {
+                'approved' => 'Disetujui',
+                'pending' => 'Menunggu',
+                'rejected' => 'Ditolak',
+                default => ucfirst($payment->status),
+            };
         @endphp
 
         <div class="payment-panel">
@@ -92,7 +99,7 @@
                 </div>
 
                 <span class="badge bg-{{ $statusColor }}">
-                    {{ ucfirst($payment->status) }}
+                    {{ $statusLabel }}
                 </span>
 
             </div>
@@ -126,8 +133,8 @@
                     <div class="payment-label">Metode Pembayaran</div>
                     <div class="fw-semibold">
                         {{ $payment->payment_method === 'transfer_bank'
-                            ? 'Transfer Bank BCA'
-                            : ($payment->payment_method ?: '-') }}
+    ? 'Transfer Bank'
+    : ($payment->payment_method ?: '-') }}
                     </div>
                 </div>
 
@@ -157,8 +164,9 @@
             <div class="d-flex flex-wrap gap-2 mt-4">
 
                 @if($payment->proof_path)
-                    <a href="{{ asset('storage/' . $payment->proof_path) }}"
+                    <a href="{{ route('tenant.payments.proof', $payment->id) }}"
                        target="_blank"
+                       rel="noopener noreferrer"
                        class="btn btn-outline-success btn-sm">
                         <i class="bi bi-image me-1"></i>
                         Lihat Bukti Transfer

@@ -167,12 +167,10 @@
     <div class="d-flex flex-wrap gap-2 mt-4">
 
         <a href="{{ route('admin.rooms.index') }}" class="btn btn-rooms">
-            🏠 Kelola Kamar
-        </a>
+            <i class="bi bi-house-door me-1"></i> Kelola Kamar        </a>
 
         <a href="{{ route('admin.payments.index') }}" class="btn btn-payment">
-            💳 Verifikasi Pembayaran
-
+            <i class="bi bi-credit-card me-1"></i> Verifikasi Pembayaran
             @if($pendingPayments > 0)
                 <span class="badge bg-danger ms-1">
                     {{ $pendingPayments }}
@@ -181,8 +179,7 @@
         </a>
 
         <a href="{{ route('admin.reports.index') }}" class="btn btn-report">
-            📊 Laporan & Rekap Data
-        </a>
+            <i class="bi bi-bar-chart-line me-1"></i> Laporan & Rekap Data        </a>
 
     </div>
 
@@ -197,7 +194,7 @@
 
         <div class="stat-card">
 
-            <div class="stat-icon">🏠</div>
+            <div class="stat-icon"><i class="bi bi-house-door"></i></div>
 
             <p class="text-muted mb-1">Total Kamar</p>
 
@@ -219,7 +216,7 @@
 
         <div class="stat-card">
 
-            <div class="stat-icon">👥</div>
+            <div class="stat-icon"><i class="bi bi-people"></i></div>
 
             <p class="text-muted mb-1">Total Penyewa</p>
 
@@ -241,7 +238,7 @@
 
         <div class="stat-card">
 
-            <div class="stat-icon">📋</div>
+            <div class="stat-icon"><i class="bi bi-calendar-check"></i></div>
 
             <p class="text-muted mb-1">Total Booking</p>
 
@@ -263,7 +260,7 @@
 
         <div class="stat-card">
 
-            <div class="stat-icon">💰</div>
+            <div class="stat-icon"><i class="bi bi-wallet2"></i></div>
 
             <p class="text-muted mb-1">Nominal Pembayaran</p>
 
@@ -285,8 +282,8 @@
 
         <div class="stat-card payment-stat-card">
 
-            <div class="stat-icon">⏳</div>
-
+            <div class="stat-icon"><i class="bi bi-hourglass-split"></i></div>
+            
             <p class="text-muted mb-1">Menunggu Verifikasi</p>
 
             <div class="stat-number">
@@ -300,8 +297,7 @@
             <div>
                 <a href="{{ route('admin.payments.index') }}"
                    class="btn-payment-action">
-                    Verifikasi Sekarang →
-                </a>
+                    Verifikasi Sekarang <i class="bi bi-arrow-right"></i>                </a>
             </div>
 
         </div>
@@ -380,9 +376,24 @@
                         </td>
 
                         <td>
-                            <span class="status-label">
-                                {{ ucfirst($booking->status) }}
-                            </span>
+<span class="status-label">
+    @switch($booking->status)
+        @case('pending')
+            Menunggu
+            @break
+
+        @case('approved')
+            Disetujui
+            @break
+
+        @case('rejected')
+            Ditolak
+            @break
+
+        @default
+            {{ ucfirst($booking->status) }}
+    @endswitch
+</span>
                         </td>
 
                     </tr>

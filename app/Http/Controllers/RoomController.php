@@ -71,20 +71,49 @@ class RoomController extends Controller
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
         ]);
 
+        // Periksa booking sebelum memproses perubahan foto.
+        if (
+            $validated['status'] === 'available' &&
+            $room->bookings()->where('status', 'approved')->exists()
+        ) {
+            return back()->withInput()->with(
+                'error',
+                'Kamar dengan booking disetujui tidak boleh diubah menjadi tersedia.'
+            );
+        }
+
+        $oldImage = $room->image;
+        $newImage = null;
+
+        // Simpan foto baru terlebih dahulu.
         if ($request->hasFile('image')) {
-            if ($room->image) {
-                Storage::disk('public')->delete($room->image);
+            $newImage = $request->file('image')->store('rooms', 'public');
+
+            if (!$newImage) {
+                return back()->withInput()->with(
+                    'error',
+                    'Foto kamar gagal disimpan.'
+                );
             }
 
-            $validated['image'] = $request->file('image')
-                ->store('rooms', 'public');
+            $validated['image'] = $newImage;
         }
 
-        if ($validated['status'] === 'available' && $room->bookings()->where('status', 'approved')->exists()) {
-            return back()->withInput()->with('error', 'Kamar dengan booking disetujui tidak boleh diubah menjadi tersedia.');
+        try {
+            $room->update($validated);
+        } catch (\Throwable $e) {
+            // Hapus foto baru jika pembaruan database gagal.
+            if ($newImage) {
+                Storage::disk('public')->delete($newImage);
+            }
+
+            throw $e;
         }
 
-        $room->update($validated);
+        // Hapus foto lama hanya setelah pembaruan berhasil.
+        if ($newImage && $oldImage) {
+            Storage::disk('public')->delete($oldImage);
+        }
 
         return redirect()->route('admin.rooms.index')
             ->with('success', 'Data kamar berhasil diperbarui.');
@@ -93,7 +122,7 @@ class RoomController extends Controller
     // Menghapus kamar
     public function destroy(Room $room)
     {
-        // Jangan hapus kamar yang masih memiliki riwayat booking
+        // Jangan hapus kamar yang masih memiliki riwayat booking.
         if ($room->bookings()->exists()) {
             return back()->with(
                 'error',
@@ -114,11 +143,17 @@ class RoomController extends Controller
     // Mengubah status ketersediaan kamar
     public function toggleStatus(Room $room)
     {
-        if ($room->status === 'full' && $room->bookings()->where('status', 'approved')->exists()) {
-            return back()->with('error', 'Kamar dengan booking aktif tidak dapat dijadikan tersedia.');
+        if (
+            $room->status === 'full' &&
+            $room->bookings()->where('status', 'approved')->exists()
+        ) {
+            return back()->with(
+                'error',
+                'Kamar dengan booking aktif tidak dapat dijadikan tersedia.'
+            );
         }
 
-        $room->status = $room->status === 'available' 
+        $room->status = $room->status === 'available'
             ? 'full'
             : 'available';
 

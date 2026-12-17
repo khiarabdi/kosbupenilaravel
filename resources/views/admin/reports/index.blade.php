@@ -186,6 +186,18 @@
             </div>
         </div>
 
+        <div class="col-md-3">
+    <div class="stat-card">
+        <div class="text-muted">Pembayaran Disetujui</div>
+        <h3 style="font-size: 21px; color: #176b45;">
+            Rp {{ number_format($totalApprovedPaymentAmount, 0, ',', '.') }}
+        </h3>
+        <small class="text-muted">
+            Transaksi berstatus disetujui
+        </small>
+    </div>
+</div>
+
     </div>
 
     <div class="section-card">
@@ -203,8 +215,33 @@
                 <tbody>
                     @forelse($paymentStatus as $item)
                         <tr>
-                            <td>{{ ucfirst($item->status) }}</td>
-                            <td>{{ $item->total }}</td>
+<td>
+    @switch($item->status)
+        @case('pending')
+            Menunggu
+            @break
+        @case('approved')
+            Disetujui
+            @break
+        @case('rejected')
+            Ditolak
+            @break
+        @default
+            @switch($item->status)
+    @case('pending')
+        Menunggu
+        @break
+    @case('approved')
+        Disetujui
+        @break
+    @case('rejected')
+        Ditolak
+        @break
+    @default
+        {{ ucfirst($item->status) }}
+@endswitch
+    @endswitch
+</td>                            <td>{{ $item->total }}</td>
                         </tr>
                     @empty
                         <tr>
@@ -251,8 +288,33 @@
                             <td>
                                 Rp {{ number_format($booking->total_price, 0, ',', '.') }}
                             </td>
-                            <td>{{ ucfirst($booking->status) }}</td>
-                        </tr>
+<td>
+    @switch($booking->status)
+        @case('pending')
+            Menunggu
+            @break
+        @case('approved')
+            Disetujui
+            @break
+        @case('rejected')
+            Ditolak
+            @break
+        @default
+            @switch($booking->status)
+    @case('pending')
+        Menunggu
+        @break
+    @case('approved')
+        Disetujui
+        @break
+    @case('rejected')
+        Ditolak
+        @break
+    @default
+        {{ ucfirst($booking->status) }}
+@endswitch
+    @endswitch
+</td>                        </tr>
                     @empty
                         <tr>
                             <td colspan="8" class="text-center">
@@ -300,8 +362,33 @@
                             <td>
                                 Rp {{ number_format($payment->amount, 0, ',', '.') }}
                             </td>
-                            <td>{{ ucfirst($payment->status) }}</td>
-                        </tr>
+<td>
+    @switch($payment->status)
+        @case('pending')
+            Menunggu
+            @break
+        @case('approved')
+            Disetujui
+            @break
+        @case('rejected')
+            Ditolak
+            @break
+        @default
+            @switch($payment->status)
+    @case('pending')
+        Menunggu
+        @break
+    @case('approved')
+        Disetujui
+        @break
+    @case('rejected')
+        Ditolak
+        @break
+    @default
+        {{ ucfirst($payment->status) }}
+@endswitch
+    @endswitch
+</td>                        </tr>
                     @empty
                         <tr>
                             <td colspan="8" class="text-center">

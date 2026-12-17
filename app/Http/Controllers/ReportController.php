@@ -108,6 +108,10 @@ class ReportController extends Controller
 
             'totalPaymentAmount' => $payments->sum('amount'),
 
+            'totalApprovedPaymentAmount' => $payments
+    ->where('status', 'approved')
+    ->sum('amount'),
+
             'bookings' => $bookings,
             'payments' => $payments,
             'paymentStatus' => $paymentStatus,

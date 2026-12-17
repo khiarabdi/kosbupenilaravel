@@ -7,6 +7,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
@@ -22,14 +25,28 @@ class AuthController extends Controller
             'password' => ['required'],
         ]);
 
+        $key = Str::lower($request->input('email')) . '|' . $request->ip();
+
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            $seconds = RateLimiter::availableIn($key);
+
+            throw ValidationException::withMessages([
+                'email' => "Terlalu banyak percobaan login. Coba lagi dalam {$seconds} detik.",
+            ]);
+        }
+
         if (Auth::attempt(
             $credentials,
             $request->boolean('remember')
         )) {
+            RateLimiter::clear($key);
+
             $request->session()->regenerate();
 
             return redirect()->intended(route('dashboard'));
         }
+
+        RateLimiter::hit($key, 60);
 
         return back()
             ->withErrors([
@@ -77,9 +94,7 @@ class AuthController extends Controller
     {
         $user = Auth::user();
 
-        // Dashboard pemilik kos
         if ($user->isAdmin()) {
-
             $totalRooms = DB::table('rooms')->count();
 
             $totalTenants = DB::table('users')
@@ -91,14 +106,13 @@ class AuthController extends Controller
             $totalPayments = DB::table('payments')->count();
 
             $totalPaymentAmount = DB::table('payments')
+                ->where('status', 'approved')
                 ->sum('amount');
 
-            // Jumlah pembayaran yang menunggu verifikasi
             $pendingPayments = DB::table('payments')
                 ->where('status', 'pending')
                 ->count();
 
-            // 5 booking terbaru
             $recentBookings = DB::table('bookings')
                 ->join('users', 'bookings.user_id', '=', 'users.id')
                 ->join('rooms', 'bookings.room_id', '=', 'rooms.id')
@@ -126,7 +140,6 @@ class AuthController extends Controller
             ));
         }
 
-        // Dashboard penyewa
         return view('dashboard.tenant');
     }
 

@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -16,7 +15,6 @@ Route::get('/', function () {
 
 // Login dan Register
 Route::middleware('guest')->group(function () {
-
     Route::get('/login', [AuthController::class, 'showLogin'])
         ->name('login');
 
@@ -48,7 +46,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/dashboard', [AuthController::class, 'dashboard'])
                 ->name('dashboard');
 
-            Route::resource('rooms', RoomController::class);
+            Route::resource('rooms', RoomController::class)->except(['show']);
 
             Route::patch('/rooms/{room}/status', [RoomController::class, 'toggleStatus'])
                 ->name('rooms.status');
@@ -59,12 +57,14 @@ Route::middleware('auth')->group(function () {
             Route::get('/reports/pdf', [ReportController::class, 'pdf'])
                 ->name('reports.pdf');
 
-            // Pembayaran masuk
             Route::get('/payments', [PaymentController::class, 'adminIndex'])
                 ->name('payments.index');
 
             Route::patch('/payments/{payment}/verify', [PaymentController::class, 'verify'])
                 ->name('payments.verify');
+
+            Route::get('/payments/{payment}/proof', [PaymentController::class, 'showProof'])
+                ->name('payments.proof');
         });
 
     // Khusus Penyewa
@@ -76,28 +76,24 @@ Route::middleware('auth')->group(function () {
             Route::get('/dashboard', [AuthController::class, 'dashboard'])
                 ->name('dashboard');
 
-            // Daftar dan detail kamar
             Route::get('/rooms', [TenantRoomController::class, 'index'])
                 ->name('rooms.index');
 
             Route::get('/rooms/{id}', [TenantRoomController::class, 'show'])
                 ->name('rooms.show');
 
-            // Formulir booking kamar
             Route::get('/rooms/{roomId}/booking', [BookingController::class, 'create'])
                 ->name('bookings.create');
 
             Route::post('/rooms/{roomId}/booking', [BookingController::class, 'store'])
                 ->name('bookings.store');
 
-            // Booking milik penyewa
             Route::get('/bookings', [BookingController::class, 'index'])
                 ->name('bookings.index');
 
             Route::get('/bookings/{id}', [BookingController::class, 'show'])
                 ->name('bookings.show');
 
-            // Pembayaran penyewa
             Route::get('/bookings/{bookingId}/payment', [PaymentController::class, 'create'])
                 ->name('payments.create');
 
@@ -106,5 +102,8 @@ Route::middleware('auth')->group(function () {
 
             Route::get('/payments', [PaymentController::class, 'tenantIndex'])
                 ->name('payments.index');
+
+            Route::get('/payments/{payment}/proof', [PaymentController::class, 'showProof'])
+                ->name('payments.proof');
         });
 });
