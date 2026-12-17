@@ -92,18 +92,38 @@
                 </div>
 
                 @php
-                    $statusClass = match($booking->status) {
-                        'confirmed' => 'success',
-                        'pending' => 'warning',
-                        'cancelled' => 'danger',
-                        'completed' => 'primary',
-                        default => 'secondary',
-                    };
-                @endphp
+    $latestPayment = $booking->payments
+        ->sortByDesc('created_at')
+        ->first();
 
-                <span class="badge bg-{{ $statusClass }}">
-                    {{ ucfirst($booking->status) }}
-                </span>
+    $displayStatus = $booking->status;
+
+    if ($booking->status === 'pending' && $latestPayment?->status === 'rejected') {
+        $displayStatus = 'rejected';
+    }
+
+    $statusClass = match($displayStatus) {
+        'confirmed' => 'success',
+        'pending' => 'warning',
+        'rejected' => 'danger',
+        'cancelled' => 'danger',
+        'completed' => 'primary',
+        default => 'secondary',
+    };
+
+    $statusLabel = match($displayStatus) {
+        'confirmed' => 'Disetujui',
+        'pending' => 'Menunggu',
+        'rejected' => 'Ditolak',
+        'cancelled' => 'Dibatalkan',
+        'completed' => 'Selesai',
+        default => ucfirst($displayStatus),
+    };
+@endphp
+
+<span class="badge bg-{{ $statusClass }}">
+    {{ $statusLabel }}
+</span>
             </div>
 
             <div class="row g-3">

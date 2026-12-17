@@ -243,6 +243,33 @@
         </div>
     </div>
 
+    <!-- Hubungi Pemilik Kos -->
+    <div class="col-md-4">
+        <div class="tenant-menu-card">
+
+            <div class="tenant-menu-icon"
+                 style="background: #e7f8ed; color: #198754;">
+                <i class="bi bi-whatsapp"></i>
+            </div>
+
+            <h5>Hubungi Pemilik Kos</h5>
+
+            <p>
+                Hubungi pemilik kos jika Anda memiliki pertanyaan
+                mengenai kamar atau penyewaan.
+            </p>
+
+            <a href="https://wa.me/6281217785171?text={{ urlencode('Halo Bu Peni, saya ' . auth()->user()->name . ', ingin bertanya mengenai penyewaan kos.') }}"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="btn btn-success w-100">
+                <i class="bi bi-whatsapp me-1"></i>
+                Chat WhatsApp
+            </a>
+
+        </div>
+    </div>
+
 </div>
 
 <!-- Informasi -->

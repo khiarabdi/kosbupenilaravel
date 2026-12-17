@@ -72,8 +72,17 @@
     }
 </style>
 
+
 @php
-    $bookingStatus = match($booking->status) {
+    $latestPayment = $booking->payments->sortByDesc('created_at')->first();
+
+    $displayStatus = $booking->status;
+
+    if ($booking->status === 'pending' && $latestPayment?->status === 'rejected') {
+        $displayStatus = 'rejected';
+    }
+
+    $bookingStatus = match($displayStatus) {
         'approved', 'confirmed' => 'success',
         'pending' => 'warning',
         'cancelled', 'rejected' => 'danger',
@@ -81,11 +90,19 @@
         default => 'secondary',
     };
 
-    $latestPayment = $booking->payments->sortByDesc('created_at')->first();
+    $statusLabel = match($displayStatus) {
+        'approved', 'confirmed' => 'Disetujui',
+        'pending' => 'Menunggu',
+        'rejected' => 'Ditolak',
+        'cancelled' => 'Dibatalkan',
+        'completed' => 'Selesai',
+        default => ucfirst($displayStatus),
+    };
 
     $canPay = $booking->status === 'pending'
         && (!$latestPayment || $latestPayment->status === 'rejected');
 @endphp
+
 
 <div class="detail-header">
     <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
@@ -116,8 +133,8 @@
         <h5 class="fw-bold mb-0">Informasi Pemesanan</h5>
 
         <span class="badge bg-{{ $bookingStatus }}">
-            {{ ucfirst($booking->status) }}
-        </span>
+    {{ $statusLabel }}
+</span>
     </div>
 
     <div class="row g-3">
